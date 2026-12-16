@@ -1,0 +1,8 @@
+# Python 3.12.4, Windows x86-64, CPU
+tensorflow==2.18.0
+keras==3.8.0
+numpy==2.0.2
+pandas==2.2.3
+openpyxl==3.1.5
+scipy==1.15.2
+matplotlib==3.10.0
