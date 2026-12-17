@@ -2,6 +2,7 @@
 # 24/01/2025
 
 
+
 import tensorflow as tf
 import numpy as np
 
@@ -14,7 +15,8 @@ class MetalensLosses:
 
     def amplitude_loss(self, amp_true, amp_pred):
         """Calculate amplitude loss"""
-        return tf.reduce_mean(tf.square(amp_true - amp_pred))
+        amp_pred = tf.reshape(amp_pred, [-1])  # [B,1] -> [B]; avoids [B]-[B,1] broadcasting to a [B,B] pairwise loss
+        return tf.reduce_mean(tf.square(amp_true - amp_pred)) # tf.reduce_mean averages over all samples.  The part 1/N * Σ in the formul L_amp = 1/N * Σ(T_pred - T_true)²
 
     def phase_loss(self, phase_true, phase_components_pred):
         """
@@ -40,11 +42,12 @@ class MetalensLosses:
         # Calculate metrics in sine/cosine space
         # Euclidean distance on unit circle for each point
         point_errors = tf.sqrt((cos_pred - cos_true)**2 + (sin_pred - sin_true)**2)
+        # I'm calculating the Euclidean distance between points on the unit circle, inspired from the distance between two points (x1,y1) and (x2,y2,) that is d= sqrt((x2-x1)^2 + (y2-y1)^2).
 
         # Mean Absolute Error
-        combined_loss = tf.reduce_mean(point_errors) 
+        combined_loss = tf.reduce_mean(point_errors) # Euclidean distance-based loss. This directly measures the chord length between points on the unit circle
 
-        return combined_loss 
+        return combined_loss # Although this parameter has a same name, but this isn't same as combined_loss() method, below!
 
 
     def combined_loss(self, y_true, y_pred, metadata): # This is called in trainer.py
@@ -59,7 +62,8 @@ class MetalensLosses:
             Combined weighted loss value
         """
 
-        amp_true = tf.cast(y_true[:, 0], dtype=tf.float32)  
+        # Extract components from y_true tensor (y_true is 'targets' coming from train_step method in trainer.py. 'targets' itself is a TF tensor, 'y[train_idx]', coming from data loader)
+        amp_true = tf.cast(y_true[:, 0], dtype=tf.float32)  # Cast: be ghaleb chizi dar avordan. tf.cast() casts a tensor to new type (float32 in this case)
         phase_true = tf.cast(y_true[:, 1], dtype=tf.float32)
         # Extract components from prediction
         amp_pred, phase_components_pred = y_pred
